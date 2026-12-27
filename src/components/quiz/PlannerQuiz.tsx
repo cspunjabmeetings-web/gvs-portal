@@ -1,6 +1,6 @@
-// spec: F35-AC5..AC8 — planner quiz: phone + key, shuru, ek waqt mein ek sawal (ulti ginti), Dobara / Final submit, jawab aur tashreeh
+// spec: F35-AC6..AC8, AC16, AC17 — student ka planner: phone + roll number, aaj/chhoote/diye hue quiz, ek waqt mein ek sawal (ulti ginti), Dobara / Final submit, jawab
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { AttemptScore, PlannerState } from '../../lib/planner-rules';
+import type { AttemptScore, DayState, Overview, OverviewDay } from '../../lib/planner-plan';
 
 const PHONE_KEY = 'gvs.planner.v1';
 const NET = 'Internet ya server ka masla. Dobara koshish karein.';
@@ -11,15 +11,16 @@ const field = 'min-h-[48px] w-full rounded-lg border border-border bg-surface px
 interface Attempt {
   id: number;
   n: number;
-  questions: { question: string; options: string[] }[];
+  questions: { subject: string; question: string; options: string[] }[];
 }
 interface Reply {
-  state: PlannerState;
+  overview?: Overview;
+  state?: DayState;
   attempt?: Attempt;
   message?: string;
 }
 type Answers = (number | null)[];
-type Phase = { k: 'gate' } | { k: 'ready' } | { k: 'test'; attempt: Attempt } | { k: 'send'; attempt: Attempt; answers: Answers; stuck: boolean };
+type Phase = { k: 'gate' } | { k: 'home' } | { k: 'day' } | { k: 'test'; attempt: Attempt } | { k: 'send'; attempt: Attempt; answers: Answers; stuck: boolean };
 
 async function post(path: string, body: unknown): Promise<{ ok: true; data: Reply } | { ok: false; message: string; /** dobara bhejne se faida ho sakta hai */ retry: boolean }> {
   try {
@@ -104,6 +105,7 @@ function Test(p: { attempt: Attempt; seconds: number; onDone: (a: Answers) => vo
       <div class="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
         <div class={`h-full ${hurry ? 'bg-warn' : 'bg-primary'}`} style={{ width: `${(left / p.seconds) * 100}%` }} />
       </div>
+      {q.subject && <p class="text-sm font-semibold text-muted">{q.subject}</p>}
       <h2 ref={heading} tabIndex={-1} class="break-words text-lg font-semibold leading-snug outline-none">
         {q.question}
       </h2>
@@ -136,7 +138,7 @@ function Test(p: { attempt: Attempt; seconds: number; onDone: (a: Answers) => vo
   );
 }
 
-function Review(p: { state: PlannerState }) {
+function Review(p: { state: DayState }) {
   const { state: s } = p;
   return (
     <section class="flex flex-col gap-3" aria-labelledby="planner-review">
@@ -172,12 +174,100 @@ function Review(p: { state: PlannerState }) {
   );
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "2027-01-02" → "2 January" */
+const niceDate = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+
+function DayList(p: { title: string; days: OverviewDay[]; busy: boolean; onOpen: (id: number) => void; name: string }) {
+  if (!p.days.length) return null;
+  return (
+    <section class="flex flex-col gap-2" data-list={p.name}>
+      <h2 class="text-lg">
+        {p.title} <span class="tabular text-muted">({p.days.length})</span>
+      </h2>
+      <ul class="flex flex-col gap-2">
+        {p.days.map((d) => (
+          <li key={d.id}>
+            <button
+              type="button"
+              disabled={p.busy}
+              onClick={() => p.onOpen(d.id)}
+              class="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2 text-left disabled:opacity-60"
+              data-open-day={d.date}
+            >
+              <span class="min-w-0">
+                <span class="block font-semibold">{niceDate(d.date)}</span>
+                <span class="block break-words text-sm text-muted">{d.work}</span>
+              </span>
+              <span class="tabular shrink-0 text-sm font-semibold">{d.best !== null ? `${d.best}/${d.total}` : `${d.total} sawal`}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Home(p: { o: Overview; busy: boolean; onOpen: (id: number) => void }) {
+  const { o } = p;
+  const today = o.days.find((d) => d.date === o.today);
+  const rest = o.days.filter((d) => d !== today);
+  // Koshish shuru ki lekin ek bhi jama nahin: jab tak baqi hai, chhoota hua hi hai
+  const given = rest.filter((d) => d.best !== null || d.final || (d.left === 0 && !o.over));
+  const missed = rest.filter((d) => !given.includes(d));
+  const left = daysBetween(o.today, o.examDate);
+  return (
+    <div class="flex flex-col gap-5" data-home>
+      <section class="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+        <p class="font-semibold" data-exam>
+          {o.over ? 'Aap ke exam ki tareekh guzar chuki hai.' : left === 0 ? 'Aaj aap ka exam hai.' : `Exam mein ${left} din baqi (${niceDate(o.examDate)})`}
+        </p>
+        {o.days.length > 0 && (
+          <>
+            <p class="tabular text-sm text-muted" data-progress>
+              {o.days.length} mein se {o.done} quiz diye
+            </p>
+            <div class="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+              <div class="h-full bg-primary" style={{ width: `${(o.done / o.days.length) * 100}%` }} />
+            </div>
+          </>
+        )}
+        {o.over && <p class="text-sm text-muted">Ab naya quiz shuru nahin ho sakta. Apne purane nateeje neeche dekh sakte hain.</p>}
+      </section>
+
+      {today ? (
+        <section class="flex flex-col gap-3 rounded-2xl border-2 border-primary bg-surface p-4" data-today>
+          <h2 class="text-lg">Aaj ka quiz</h2>
+          <p class="break-words">{today.work}</p>
+          <p class="tabular text-sm text-muted">
+            {today.total} sawal{today.best !== null && ` · aap ka behtar score ${today.best}/${today.total}`}
+          </p>
+          <button type="button" disabled={p.busy} onClick={() => p.onOpen(today.id)} class={`${btn} bg-primary text-on-primary`} data-open-today>
+            {today.final || today.left === 0 ? 'Nateeja dekhein' : 'Quiz kholein'}
+          </button>
+        </section>
+      ) : (
+        !o.over && <p class="rounded-xl bg-surface-2 p-4">Aaj koi quiz nahin hai.</p>
+      )}
+      {o.next && (
+        <p class="text-sm font-medium" data-next-date>
+          Agla quiz {niceDate(o.next)} ko raat 12 baje khulega.
+        </p>
+      )}
+      <DayList name="missed" title={o.over ? 'Jo quiz nahin diye' : 'Chhoote hue quiz'} days={missed} busy={p.busy || o.over} onOpen={p.onOpen} />
+      <DayList name="given" title="Diye hue quiz" days={given} busy={p.busy} onOpen={p.onOpen} />
+    </div>
+  );
+}
+
 export default function PlannerQuiz() {
   const [phone, setPhone] = useState('');
-  const [key, setKey] = useState('');
+  const [roll, setRoll] = useState('');
   const [remembered, setRemembered] = useState(false);
   const [phase, setPhase] = useState<Phase>({ k: 'gate' });
-  const [state, setState] = useState<PlannerState | null>(null);
+  const [home, setHome] = useState<Overview | null>(null);
+  const [state, setState] = useState<DayState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
@@ -198,15 +288,21 @@ export default function PlannerQuiz() {
   }, [risky]);
 
   function show(d: Reply) {
-    setState(d.state);
     setNote(d.message ?? '');
-    setPhase(d.attempt ? { k: 'test', attempt: d.attempt } : { k: 'ready' });
+    if (d.overview) {
+      setHome(d.overview);
+      setPhase({ k: 'home' });
+    } else if (d.state) {
+      setState(d.state);
+      setPhase(d.attempt ? { k: 'test', attempt: d.attempt } : { k: 'day' });
+    }
   }
 
-  async function start(begin: boolean) {
+  /** day null: poora planner; begin: koshish shuru */
+  async function start(day: number | null, begin = false) {
     setBusy(true);
     setError('');
-    const r = await post('start', { phone, key, begin });
+    const r = await post('start', { phone, roll, day, begin });
     setBusy(false);
     if (!r.ok) return setError(r.message);
     savePhone(phone.trim());
@@ -218,7 +314,7 @@ export default function PlannerQuiz() {
   async function send(attempt: Attempt, answers: Answers) {
     setPhase({ k: 'send', attempt, answers, stuck: false });
     setError('');
-    const r = await post('submit', { phone, key, attemptId: attempt.id, answers });
+    const r = await post('submit', { phone, roll, attemptId: attempt.id, answers });
     if (r.ok) return show(r.data);
     setError(r.message);
     if (r.retry) setPhase({ k: 'send', attempt, answers, stuck: true });
@@ -226,10 +322,10 @@ export default function PlannerQuiz() {
   }
 
   async function finalize() {
-    if (!state || !confirm('Final submit karein? Is ke baad aaj ka quiz dobara nahin de sakte.')) return;
+    if (!state || !confirm('Final submit karein? Is ke baad yeh quiz dobara nahin de sakte.')) return;
     setBusy(true);
     setError('');
-    const r = await post('finalize', { phone, key, quizId: state.quiz.id });
+    const r = await post('finalize', { phone, roll, day: state.id });
     setBusy(false);
     if (!r.ok) return setError(r.message);
     show(r.data);
@@ -242,13 +338,22 @@ export default function PlannerQuiz() {
     </p>
   );
 
+  if (phase.k === 'home' && home) {
+    return (
+      <div class="flex flex-col gap-4">
+        {err}
+        <Home o={home} busy={busy} onOpen={(id) => void start(id)} />
+      </div>
+    );
+  }
+
   if (phase.k === 'gate' || !state) {
     return (
       <form
         class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void start(false);
+          void start(null);
         }}
         data-gate
       >
@@ -257,14 +362,14 @@ export default function PlannerQuiz() {
           <input type="tel" name="phone" autocomplete="tel" value={phone} maxLength={40} placeholder="03001234567" onInput={(e) => setPhone((e.target as HTMLInputElement).value)} class={field} />
         </label>
         <label class="flex flex-col gap-1 font-medium">
-          Access key (4 hindse)
-          <input type="text" name="access-key" inputMode="numeric" autocomplete="off" value={key} maxLength={4} onInput={(e) => setKey((e.target as HTMLInputElement).value)} class={`${field} tabular tracking-widest`} />
+          Roll number
+          <input type="text" name="roll-number" autocomplete="off" autocapitalize="characters" spellcheck={false} value={roll} maxLength={40} placeholder="GVS-101" onInput={(e) => setRoll((e.target as HTMLInputElement).value)} class={field} />
         </label>
         {err}
-        <button type="submit" disabled={busy || !phone.trim() || key.trim().length < 4} class={`${btn} bg-primary text-on-primary`} data-enter>
-          {busy ? 'Dekh rahe hain…' : 'Aaj ka quiz kholein'}
+        <button type="submit" disabled={busy || !phone.trim() || roll.trim().length < 3} class={`${btn} bg-primary text-on-primary`} data-enter>
+          {busy ? 'Dekh rahe hain…' : 'Mera planner kholein'}
         </button>
-        <p class="text-sm text-muted">Key nahin mili? GVS Academy admin se WhatsApp par rabta karein. Aap ka number is browser mein yaad rahe ga, key nahin.</p>
+        <p class="text-sm text-muted">Roll number nahin mila? GVS Academy admin se WhatsApp par rabta karein. Aap ka phone number is browser mein yaad rahe ga, roll number nahin.</p>
         {remembered && (
           <button
             type="button"
@@ -283,7 +388,7 @@ export default function PlannerQuiz() {
     );
   }
 
-  if (phase.k === 'test') return <Test key={phase.attempt.id} attempt={phase.attempt} seconds={state.quiz.seconds} onDone={(a) => void send(phase.attempt, a)} />;
+  if (phase.k === 'test') return <Test key={phase.attempt.id} attempt={phase.attempt} seconds={state.seconds} onDone={(a) => void send(phase.attempt, a)} />;
 
   if (phase.k === 'send') {
     return (
@@ -303,36 +408,41 @@ export default function PlannerQuiz() {
     );
   }
 
-  const { quiz, attempts, final, best, left } = state;
+  const { attempts, final, best, left, total, over } = state;
   const last = attempts.at(-1);
   return (
     <div class="flex flex-col gap-5" data-ready>
+      <button type="button" disabled={busy} onClick={() => void start(null)} class="min-h-[44px] self-start font-semibold underline" data-back>
+        ← Mera planner
+      </button>
       <section class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
-        <p class="text-sm text-muted">
-          Day {quiz.day} · <span class="tabular">{quiz.date}</span>
-        </p>
-        <h2 class="break-words text-xl">{quiz.topic}</h2>
+        <p class="text-sm text-muted">{niceDate(state.date)} ka quiz</p>
+        <h2 class="break-words text-xl">{state.work}</h2>
         {note && <p class="font-medium">{note}</p>}
 
-        {attempts.length > 0 && (
+        {last && (
           <div class="flex flex-col items-center gap-1 rounded-xl bg-surface-2 p-4 text-center" role="status">
-            <p class="text-sm text-muted">{final ? 'Aap ka final score' : `Koshish ${last!.n} / ${quiz.maxAttempts}`}</p>
+            <p class="text-sm text-muted">{final ? 'Aap ka final score' : `Koshish ${last.n} / ${state.maxAttempts}`}</p>
             <p class="tabular text-4xl font-bold" data-score>
-              {final ? `${best ?? 0}/${quiz.total}` : last!.score === null ? '—' : `${last!.score}/${quiz.total}`}
+              {final ? `${best ?? 0}/${total}` : last.score === null ? '—' : `${last.score}/${total}`}
             </p>
-            {!final && last!.score === null && <p class="text-sm">Pichhli koshish jama nahin hui.</p>}
+            {!final && last.score === null && <p class="text-sm">Pichhli koshish jama nahin hui.</p>}
             {attempts.length > 1 && (
               <p class="tabular text-sm text-muted" data-history>
-                {attempts.map((a) => `${a.n}: ${scoreText(a, quiz.total)}`).join(' · ')}
+                {attempts.map((a) => `${a.n}: ${scoreText(a, total)}`).join(' · ')}
               </p>
             )}
-            {!final && best !== null && attempts.length > 1 && <p class="text-sm">Sab se behtar: {best}/{quiz.total}</p>}
+            {!final && best !== null && attempts.length > 1 && (
+              <p class="text-sm">
+                Sab se behtar: {best}/{total}
+              </p>
+            )}
           </div>
         )}
 
         {final ? (
           <p class="font-medium" data-locked>
-            Aaj ka quiz mukammal ho gaya. Kal naye quiz ke liye phir aayein.
+            Yeh quiz mukammal ho gaya.
           </p>
         ) : (
           <>
@@ -340,17 +450,19 @@ export default function PlannerQuiz() {
               <>
                 <ul class="flex list-disc flex-col gap-1 pl-5 text-sm">
                   <li>
-                    {quiz.total} sawal, har sawal ke liye <strong>{quiz.seconds} second</strong>. Waqt khatam to agla sawal khud aa jata hai.
+                    {total} sawal, har sawal ke liye <strong>{state.seconds} second</strong>. Waqt khatam to agla sawal khud aa jata hai.
                   </li>
                   <li>
                     <strong data-left-count>{left}</strong> {left === 1 ? 'koshish baqi hai' : 'koshishein baqi hain'}. Sab se behtar score gina jata hai.
                   </li>
                   <li>Button dabate hi koshish gin li jati hai. Test ke beech mein page band ya refresh na karein.</li>
                 </ul>
-                <button type="button" disabled={busy} onClick={() => void start(true)} class={`${btn} ${best === null ? 'bg-primary text-on-primary' : 'border border-border'}`} data-begin>
+                <button type="button" disabled={busy} onClick={() => void start(state.id, true)} class={`${btn} ${best === null ? 'bg-primary text-on-primary' : 'border border-border'}`} data-begin>
                   {busy ? 'Ruk jayen…' : attempts.length ? 'Dobara dein' : 'Shuru karein'}
                 </button>
               </>
+            ) : over ? (
+              !note && <p>Aap ke exam ki tareekh guzar chuki hai, ab yeh quiz shuru nahin ho sakta.</p>
             ) : (
               <p>Aap ki aakhri koshish doosri jagah khuli hai. Usay wahan mukammal karein.</p>
             )}

@@ -1,4 +1,4 @@
-// spec: F35-AC12..AC15 — admin "Planner" tab: har student ka apna planner (E44). Purani Quizzes/Students screens (AC1..AC4) R-2 mein hatengi
+// spec: F35-AC12..AC15 — admin "Planner" tab: har student ka apna planner (E44)
 import { useEffect, useRef } from 'preact/hooks';
 import PlannerPlans from './PlannerPlans';
 

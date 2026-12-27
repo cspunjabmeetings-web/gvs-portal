@@ -623,3 +623,14 @@ REPORT mein har shart ke aage ✅/❌ aur saboot (test ka nateeja, page ka URL/s
 - **Migration nahin** (0008 R-1 ki). Pehle R-1 merge, phir R-2.
 - **Agla:** owner approve → R-1 merge → `planner-4` push → PR → merge → migration 0008 → deploy → R-3 (charts, CSV).
 - **Natija:** owner ne **R-2 approve** kiya (yeh line commit commands se pehle).
+- **R-1, R-2 merge + deploy:** PR #48 (`6e5db87`), PR #49 (`c6ea608`), remote migration 0008 ✅, backup `gvs-backup-r2.sql` 1.9 MB, deploy ✅ (27 Dec 05:15 UTC); live API ghalat roll par 403 (curl). Phone ki jaanch ka nateeja owner ne nahin bataya; intent.md ki 1.3 line baqi.
+
+### 27 Dec 2026 — F35 R-3: planner report + nateeje CSV (branch `planner-5`, REPORT diya, approval baqi)
+
+- **Owner ka faisla:** CSV mein roll number (aur phone) nahin.
+- **Kya bana (F35-AC10, AC11, spec v0.6.2, E45, E46):** `planner-report-rules.ts` (muddat ≤ 92 din, tarteeb), `planner-report.ts` (report + CSV; `admin-export.ts` ka `csvRow`), 2 admin endpoints, `PlannerReport.tsx` (Aaj/7/30/apni tareekhein, cards, SVG din-war bars + table, taqseem, "Kis par tawajjo chahiye"), PlannerTab mein Students | Report. Migration/dependency nahin.
+- **Hisab:** ausat sirf diye hue quiz ka; quiz apni planner ki tareekh par; aage ke din aur band students shamil nahin.
+- **Jaanch:** scope, typecheck, build, bundle, 850 tests pass; planner-report.test 7; browser e2e 360px 24/24. Screenshots `Desktop\gvs-content\planner5-screens\`.
+- **Sabaq:** SQLite subquery ko flatten karke andar ka `SELECT MAX` har istemal par dobara chalata hai (12 rows har quiz) → `WITH x AS MATERIALIZED`. Queries.cost test ne pakda.
+- **Agla:** owner approve → commit/push `planner-5` → PR → merge → deploy (migration nahin) → F35 mukammal.
+- **Natija:** owner ne **R-3 approve** kiya (yeh line commit commands se pehle).

@@ -1,6 +1,13 @@
-// spec: F35-AC12..AC15 — admin "Planner" tab: har student ka apna planner (E44)
-import { useEffect, useRef } from 'preact/hooks';
+// spec: F35-AC10..AC15 — admin "Planner" tab: Students (har ek ka apna planner, E44) | Report (E45, E46)
+import { useEffect, useRef, useState } from 'preact/hooks';
 import PlannerPlans from './PlannerPlans';
+import PlannerReport from './PlannerReport';
+
+type Sub = 'students' | 'report';
+const SUBS: { id: Sub; label: string }[] = [
+  { id: 'students', label: 'Students' },
+  { id: 'report', label: 'Report' },
+];
 
 /** Server ki kai line wali ghaltiyan. List ke neeche ka button dabaya ho to bhi paigham screen par aaye */
 export function ErrorList(p: { message: string }) {
@@ -25,9 +32,27 @@ export function Notice(p: { text: string }) {
 }
 
 export default function PlannerTab() {
+  const [sub, setSub] = useState<Sub>('students');
   return (
-    <div data-planner>
-      <PlannerPlans />
+    <div class="flex flex-col gap-4" data-planner>
+      <nav aria-label="Planner ke hisse">
+        <ul class="flex gap-2">
+          {SUBS.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                onClick={() => setSub(t.id)}
+                aria-pressed={sub === t.id}
+                class={`min-h-[44px] rounded-lg px-4 text-sm font-semibold ${sub === t.id ? 'bg-primary text-on-primary' : 'border border-border'}`}
+                data-planner-sub={t.id}
+              >
+                {t.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {sub === 'students' ? <PlannerPlans /> : <PlannerReport />}
     </div>
   );
 }

@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { startD1 } from './helpers/d1';
 import { startQuiz } from '../src/lib/planner-quiz';
+import { plannerReport } from '../src/lib/planner-report';
 import { adminReq, SECRET, SITE } from './helpers/admin';
 import { listOrders } from '../src/lib/admin-orders';
 import { listNotifications } from '../src/lib/notify';
@@ -163,6 +164,8 @@ const cases: [string, number, (db: D1Database) => Promise<unknown>][] = [
 /** Yeh query design se badi hai (har mazmoon/har cheez ginti); hadd = table + kuch, taake dugna parhna pakda jaye */
 const wide: [string, number, (db: D1Database) => Promise<unknown>][] = [
   ['subject cards (/mcqs): GROUP BY mazmoon', N.mcqs + 50, (db) => subjectCards(db)],
+  // 500 students × 7 din: students + din + koshish, do dafa nahin (table mein 10,000 din)
+  ['planner report: 7 din (E45, sirf admin)', 500 * 7 * 6, async (db) => plannerReport(await adminReq('/x?from=2027-01-26&to=2027-02-01'), { DB: db, SESSION_SECRET: SECRET }, { now: () => new Date('2027-02-01T10:00:00Z') })],
   ['daily test pool (din mein ek dafa, phir daily_pins)', N.mcqs + 50, (db) => dailyQuestions(db, NOW)],
   ['dohre sawal (F12-AC7, sirf admin ke tap par)', N.mcqs * 2 + 200, async (db) => listDuplicates(await adminReq('/api/admin/mcqs/duplicates'), { DB: db, SESSION_SECRET: SECRET })],
   ['notes list (/notes, s-maxage=300)', N.notes + 50, (db) => publicNotes(db)],

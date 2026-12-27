@@ -29,7 +29,7 @@ function words(h: string) {
 }
 
 // Intent 13 ("Ad: Nahin") + 15.3
-const NO_ADS = ['/apply-service', '/mock-series', '/career/cv', '/plans', '/track', '/how-to-order', '/about', '/contact', '/privacy', '/terms', '/my-history', '/admin', '/404'];
+const NO_ADS = ['/apply-service', '/mock-series', '/career/cv', '/plans', '/track', '/how-to-order', '/about', '/contact', '/privacy', '/terms', '/my-history', '/daily-quiz', '/admin', '/404'];
 // Static SEO pages jin par 300+ asal alfaz (F21-AC8, F01-AC8)
 const SEO_300 = ['/', '/job-prep', '/vu', '/board', '/board/9th', '/board/10th', '/board/11th', '/board/12th', '/career', '/career/cv', '/apply-service', '/sarkari-services', '/plans', '/past-papers', '/current-affairs', '/mock-series'];
 
@@ -136,6 +136,19 @@ describe('/track (F06-AC9)', () => {
   });
   it.skipIf(!built.includes('/'))('doosre pages index hote hain (noindex nahin)', () => {
     expect(html('/')).not.toMatch(/name="robots"/);
+  });
+});
+
+// spec: S34, F35-AC5, AC9 (noindex, order patti nahin, kisi aur page par link nahin, Meta Pixel nahin, privacy)
+describe('/daily-quiz (F35)', () => {
+  it.skipIf(!built.includes('/daily-quiz'))('noindex, order patti nahin, link kahin nahin', () => {
+    const h = html('/daily-quiz');
+    expect(h).toMatch(/<meta name="robots" content="noindex, nofollow"/);
+    expect(h).not.toContain('CartBar');
+    expect(html('/track')).toContain('CartBar');
+    for (const r of built) expect(html(r), r).not.toMatch(/href="\/daily-quiz/);
+    expect(readFileSync('src/layouts/Base.astro', 'utf8')).toMatch(/path !== '\/daily-quiz' && path !== '\/track'\) initMetaPixel/);
+    expect(html('/privacy')).toContain('Study Planner Quiz');
   });
 });
 

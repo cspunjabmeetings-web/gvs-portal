@@ -564,8 +564,8 @@ Roz ka ek quiz (planner ke din ke mutabiq, koi subject nahin), sirf un students 
 - F35-AC2 (P-1): Quiz list: on/off, sawal dekhna, har sawal ka waqt badalna, mitana. Jis quiz ko koi student shuru kar chuka ho us ke sawal na badlen, na woh mite; sirf band ho.
 - F35-AC3 (P-1): Har student (naam, phone) ki access key: default number ke aakhri 4 hindse, admin jab chahe badle; on/off foran.
 - F35-AC4 (P-1): Students ek ek ya CSV/JSON se (≤ 500 ek dafa). Ek number ek hi dafa. Student mitane par us ke nateeje bhi mitte hain.
-- F35-AC5 (P-2): Page `/daily-quiz`: phone + key par aaj (Asia/Karachi) ka active quiz. Ghalat ya band key par ek hi paigham; ghalat koshishon ki had.
-- F35-AC6 (P-2): Ek waqt mein ek sawal, ulti ginti; waqt khatam par agla. Koshish test SHURU hote hi ginti hai (owner 1a). Admin reset kar sakta hai.
+- F35-AC5 (P-2): Page `/daily-quiz` (S34; noindex, ad/order patti/Meta Pixel nahin, menu mein link nahin, owner WhatsApp par bhejta hai; number browser mein yaad, key nahin): phone + key par aaj (Asia/Karachi) ka active quiz. Ghalat ya band key par ek hi paigham; ghalat koshishon ki had.
+- F35-AC6 (P-2): Ek waqt mein ek sawal, ulti ginti; waqt khatam par agla. Koshish test SHURU hote hi ginti hai (owner 1a). Admin reset kar sakta hai. Jawab waqt khatam hone ke 10 minute baad tak qabool (internet toot jaye to "Dobara bhejein"), raat 12 ke baad bhi.
 - F35-AC7 (P-2): Score server par. Retry (had tak) ya Final Submit; aakhri koshish khud final. Gina jane wala score = sab se behtar (owner 2a).
 - F35-AC8 (P-2): Sahih jawab aur tashreeh sirf final ke baad; phone, key kisi public jawab mein kabhi nahin.
 - F35-AC9 (P-2): Privacy page par planner students ki maloomat ka zikr.
@@ -672,6 +672,7 @@ PAGE /mock-series
 PAGE /mcqs
 PAGE /mcqs/[subject]
 PAGE /daily-test
+PAGE /daily-quiz
 PAGE /mock-tests
 PAGE /mock-tests/[slug]
 PAGE /vu-mock
@@ -864,6 +865,8 @@ Jobs/notes/mocks/mcqs ke pages SSR hain (alag API nahin).
 | E28 | `POST /api/admin/vu/import` | VU sawal ka tukra ({text, term, verified}) save (F29-AC2) |
 | E40 | `GET/POST /api/admin/planner/quizzes`, `DELETE /api/admin/planner/quizzes/:id` | Planner quizzes: list (`?id=` par sawal), import, on/off, waqt, mitana (F35-AC1, AC2) |
 | E41 | `GET/POST /api/admin/planner/students`, `DELETE /api/admin/planner/students/:id` | Planner students aur access keys (F35-AC3, AC4) |
+| E42 | `POST /api/daily-quiz/start`, `/submit`, `/finalize` | Student ka quiz (F35-AC5..AC8; public, Origin, har dafa phone + key; ghalat par phone+IP 5 aur IP 30 / 15 min). `start` `begin: false` = sirf halat; `true` = koshish ginti + sawal |
+| E43 | `GET/POST /api/admin/planner/attempts` | Ek quiz ki koshishein (`?quiz=`); POST = ek student ka reset (F35-AC6; admin) |
 
 ### 8.4 Agent endpoints (Version 2; Version 1 mein `agent_enabled=false` par 404)
 
@@ -944,6 +947,9 @@ API POST /api/orders
 API POST /api/orders/[id]/whatsapp-opened
 API GET /api/track
 API GET /api/daily-test
+API POST /api/daily-quiz/start
+API POST /api/daily-quiz/submit
+API POST /api/daily-quiz/finalize
 API GET /api/mcqs
 API GET /api/jobs/latest
 API GET /api/vu/test
@@ -1001,6 +1007,8 @@ API DELETE /api/admin/planner/quizzes/[id]
 API GET /api/admin/planner/students
 API POST /api/admin/planner/students
 API DELETE /api/admin/planner/students/[id]
+API GET /api/admin/planner/attempts
+API POST /api/admin/planner/attempts
 API GET /api/agent/orders
 API GET /api/agent/notifications
 API POST /api/agent/orders/[id]/complete
@@ -1543,6 +1551,7 @@ JazzCash/Easypaisa details (Qadam 6), rang/logo (Qadam 0), domain ka naam (Qadam
 | 0.3.5 | 19 Nov 2026 | Qadam 10c (owner ki manzoori, faisla 2a): E23 mein `GET /api/admin/daily-pins` (A09 screen par lage pins dikhane ke liye) |
 | 0.3.6 | 20 Nov 2026 | Qadam 17a (owner ki manzoori): 7.3 mein `orders(created_at)` + `orders(updated_at)` index (`0002_order_indexes.sql`); preview `*.workers.dev` par `X-Robots-Tag: noindex` (`public/_headers` + middleware) |
 | 0.3.7 | 21 Nov 2026 | Qadam 17b (owner ka CHANGE REQUEST): F03-AC8 order button spotlight (17b ke baad alag qadam); FU-10 onboarding baad mein (soft launch ke baad) |
+| 0.5.1 | 27 Dec 2026 | P-2 (owner "haan", link sirf WhatsApp par, number browser mein): F35-AC5..AC9, page `/daily-quiz` (S34), E42, E43 |
 | 0.5 | 27 Dec 2026 | Owner ka CHANGE REQUEST (F35 Study Planner Quiz; faislay 1a 2a 3a): F35-AC1..AC11, 3 tables (`0007_planner.sql`), E40, E41; P-1 admin |
 | 0.4.8 | 26 Nov 2026 | Owner ka CHANGE REQUEST: Meta Pixel, F23-AC5 |
 | 0.4.7 | 25 Nov 2026 | Owner: VU code ke aakhir mein koi bhi ek harf (BT505T, CS101P), F29-AC1 |

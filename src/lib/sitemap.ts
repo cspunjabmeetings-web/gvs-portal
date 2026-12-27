@@ -7,7 +7,7 @@ import { hasContent, vuCourses } from './vu-public';
 import { pkDate } from './pkdate';
 
 /** Sitemap mein kabhi nahin (noindex / zaati / ghalti ka page) */
-export const SITEMAP_EXCLUDE = new Set(['/admin', '/track', '/my-history', '/404']);
+export const SITEMAP_EXCLUDE = new Set(['/admin', '/track', '/my-history', '/daily-quiz', '/404']);
 
 export interface SitemapUrl {
   loc: string;

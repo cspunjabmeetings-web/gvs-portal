@@ -569,8 +569,8 @@ Roz ka ek quiz (planner ke din ke mutabiq, koi subject nahin), sirf un students 
 - F35-AC7 (P-2): Score server par. Retry (had tak) ya Final Submit; aakhri koshish khud final. Gina jane wala score = sab se behtar (owner 2a).
 - F35-AC8 (P-2): Sahih jawab aur tashreeh sirf final ke baad; phone, key kisi public jawab mein kabhi nahin.
 - F35-AC9 (P-2): Privacy page par planner students ki maloomat ka zikr.
-- F35-AC10 (P-3): Admin report: ginti ke cards, din-war ausat, score ki taqseem, dena/baqi; tareekh ya range ka filter. SVG, nayi dependency nahin.
-- F35-AC11 (P-3): Nateejon ka CSV (ek din ya range): har student ka har din ka behtar score; phone aur key nahin.
+- F35-AC10 (R-3): Admin report (Planner → Report): muddat (aaj, 7, 30 din, ya apni tareekhein ≤ 92 din, aaj tak); cards (active students, ausat, diye, baqi); din-war ausat feesad (SVG + table); score ki taqseem (80%+, 50 se 79%, 50% se kam, nahin diye); student-war list, sab se peeche wala upar. Ausat sirf diye hue quiz ka; quiz apni planner ki tareekh par ginta hai; band students shamil nahin. Nayi dependency nahin.
+- F35-AC11 (R-3): Isi muddat ke nateejon ka CSV: naam, tareekh, kaam, koshishein, behtar score, kul, feesad, jama ka waqt; jo nahin diya woh khali score ke sath. Phone aur roll number nahin (owner).
 - **v0.6 tabdeeli (owner, 27 Dec 2026):** ek quiz sab ke liye kaam ka nahin; har student ka apna planner aur apna roz ka quiz. AC12..AC17 ab AC1..AC7 ki jagah lete hain (R-1 admin: AC12..AC15; R-2 student: AC16, AC17; tab tak purana hissa code mein rehta hai). AC8..AC11 naye tables par bhi lagu.
 - **v0.6.1 (R-2):** AC1..AC5 ka code hata diya gaya (owner 2a); `0007` ke tables database mein rehte hain, istemal nahin. Neeche AC6 ka reset har din par hai (E44), "aaj ka quiz" ki jagah "us din ka quiz".
 - F35-AC12 (R-1): Admin har student ka planner JSON se daale: `roll_number` (ikhtiyari), `name`, `phone`, `exam_date`, `days[]` (`date`, `work`, `mcqs[]`: `subject` ikhtiyari, `question`, 2–5 `options`, `correct` = harf, `explanation` ikhtiyari); ikhtiyari `seconds_per_question`, `max_attempts`. Har din 5–30 sawal, exam ki tareekh tak, ≤ 200 din. Kai files ya ek file mein kai students (≤ 50). Save se pehle browser mein, phir server par wohi jaanch; ghalti din/sawal ke sath; ghalti wale student ka kuch save nahin.
@@ -875,6 +875,8 @@ Jobs/notes/mocks/mcqs ke pages SSR hain (alag API nahin).
 | E28 | `POST /api/admin/vu/import` | VU sawal ka tukra ({text, term, verified}) save (F29-AC2) |
 | E42 | `POST /api/daily-quiz/start`, `/submit`, `/finalize` | Student ka planner (F35-AC6..AC8, AC16, AC17; public, Origin, har dafa phone + roll; ghalat par phone+IP 5 aur IP 30 / 15 min). `start`: `day: null` = khule din aur progress; `day` + `begin: false` = us din ki halat; `begin: true` = koshish ginti + sawal |
 | E44 | `GET/POST /api/admin/planner/plans`, `DELETE /api/admin/planner/plans/:id` | Har student ka planner: list (`?q=`, `?offset=`; `?student=` din; `?day=` sawal), import, badalna, on/off, din mitana, din ki koshishein reset, student mitana (F35-AC12..AC15; admin) |
+| E45 | `GET /api/admin/planner/report?from=&to=` | Planner report (F35-AC10; admin) |
+| E46 | `GET /api/admin/planner/export?from=&to=` | Planner nateeje CSV (F35-AC11; admin) |
 
 ### 8.4 Agent endpoints (Version 2; Version 1 mein `agent_enabled=false` par 404)
 
@@ -1012,6 +1014,8 @@ API DELETE /api/admin/achievements/[id]
 API GET /api/admin/planner/plans
 API POST /api/admin/planner/plans
 API DELETE /api/admin/planner/plans/[id]
+API GET /api/admin/planner/report
+API GET /api/admin/planner/export
 API GET /api/agent/orders
 API GET /api/agent/notifications
 API POST /api/agent/orders/[id]/complete
@@ -1557,6 +1561,7 @@ JazzCash/Easypaisa details (Qadam 6), rang/logo (Qadam 0), domain ka naam (Qadam
 | 0.3.5 | 19 Nov 2026 | Qadam 10c (owner ki manzoori, faisla 2a): E23 mein `GET /api/admin/daily-pins` (A09 screen par lage pins dikhane ke liye) |
 | 0.3.6 | 20 Nov 2026 | Qadam 17a (owner ki manzoori): 7.3 mein `orders(created_at)` + `orders(updated_at)` index (`0002_order_indexes.sql`); preview `*.workers.dev` par `X-Robots-Tag: noindex` (`public/_headers` + middleware) |
 | 0.3.7 | 21 Nov 2026 | Qadam 17b (owner ka CHANGE REQUEST): F03-AC8 order button spotlight (17b ke baad alag qadam); FU-10 onboarding baad mein (soft launch ke baad) |
+| 0.6.2 | 27 Dec 2026 | R-3 (owner "haan", CSV mein roll number nahin): F35-AC10, AC11, E45, E46 |
 | 0.6.1 | 27 Dec 2026 | R-2 (owner "haan, 1a 2a"): F35-AC16, AC17 student page; E42 naya, E40, E41, E43 hataye |
 | 0.6 | 27 Dec 2026 | Owner ka CHANGE REQUEST ("1a, 5 se 30, 3"): har student ka apna planner aur roz ka quiz; F35-AC12..AC17, E44, 3 tables (`0008_planner_plans.sql`); R-1 admin |
 | 0.5.1 | 27 Dec 2026 | P-2 (owner "haan", link sirf WhatsApp par, number browser mein): F35-AC5..AC9, page `/daily-quiz` (S34), E42, E43 |

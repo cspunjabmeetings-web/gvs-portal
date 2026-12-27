@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { adminJson } from '../../lib/admin-fetch';
 import { pkDate } from '../../lib/pkdate';
 import { isSeconds, PLANNER_BODY_LIMIT, PLANNER_LIMITS as L, SECONDS_MSG, type AdminQuiz, type PlannerQuestion } from '../../lib/planner-rules';
+import PlannerAttempts from './PlannerAttempts';
 import { ErrorList, Notice } from './PlannerTab';
 
 const btn = 'min-h-[44px] rounded-lg px-3 text-sm font-semibold';
@@ -26,6 +27,7 @@ export default function PlannerQuizzes() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<{ id: number; questions: PlannerQuestion[] } | null>(null);
+  const [attempts, setAttempts] = useState<number | null>(null);
   const [edit, setEdit] = useState<{ id: number; seconds: string } | null>(null);
   const today = pkDate();
 
@@ -194,6 +196,11 @@ export default function PlannerQuizzes() {
                     <button type="button" disabled={busy} onClick={() => show(q)} aria-expanded={open?.id === q.id} class={`${btn} border border-border`}>
                       {open?.id === q.id ? 'Sawal chhupayen' : 'Sawal dekhein'}
                     </button>
+                    {(q.hasAttempts || attempts === q.id) && (
+                      <button type="button" onClick={() => setAttempts(attempts === q.id ? null : q.id)} aria-expanded={attempts === q.id} class={`${btn} border border-border`} data-show-attempts>
+                        Koshishein
+                      </button>
+                    )}
                     <button type="button" onClick={() => setEdit({ id: q.id, seconds: String(q.seconds) })} class={`${btn} border border-border`}>
                       Waqt badlein
                     </button>
@@ -209,6 +216,7 @@ export default function PlannerQuizzes() {
                     )}
                   </div>
                 )}
+                {attempts === q.id && <PlannerAttempts quizId={q.id} onChange={load} />}
                 {open?.id === q.id && (
                   <ol class="flex list-decimal flex-col gap-3 pl-6 text-sm">
                     {open.questions.map((x, i) => (

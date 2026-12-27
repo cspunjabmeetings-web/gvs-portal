@@ -14,12 +14,14 @@ interface Props {
   /** false sirf admin jaisi screens ke liye (spec 6.1) */
   chrome?: boolean;
   noindex?: boolean;
+  /** F35: planner quiz par order patti nahin */
+  cart?: boolean;
   /** F21-AC6: share ki tasveer (poora ya site-relative URL); warna default og.png */
   image?: { src: string; width: number; height: number; alt: string };
   ogType?: 'website' | 'article';
 }
 
-const { title, description, chrome = true, noindex = false, image, ogType = 'website' } = Astro.props;
+const { title, description, chrome = true, noindex = false, cart = true, image, ogType = 'website' } = Astro.props;
 const base = Astro.site ?? Astro.url;
 const canonical = new URL(Astro.url.pathname, base).href;
 const og = image ?? { src: '/images/og.png', width: 1200, height: 630, alt: 'GVS Academy: muft MCQs, mock tests, notes aur jobs' };
@@ -89,10 +91,10 @@ const ogImage = new URL(og.src, base).href;
     </main>
     {chrome && <Footer />}
     {/* spec 6.1: CartBar har page par, admin par nahin (chrome=false) */}
-    {chrome && <CartBar client:idle />}
+    {chrome && cart && <CartBar client:idle />}
     <script>
       // F23: page ke khud chalne wale events + GA4 (deferred; PUBLIC_GA_ID khali = band). Admin par analytics nahin.
-      // F23-AC5: Meta Pixel bhi (khali ID = band); /track par nahin kyun ke URL mein order number hota hai.
+      // F23-AC5: Meta Pixel bhi (khali ID = band); /track par nahin kyun ke URL mein order number hota hai, /daily-quiz par nahin kyun ke wahan phone + key likhte hain (F35).
       import { PUBLIC_GA_ID, PUBLIC_META_PIXEL_ID } from 'astro:env/client';
       import { autoEvents, initAnalytics, initMetaPixel } from '../lib/analytics';
       import { captureInstall } from '../lib/install';
@@ -100,7 +102,8 @@ const ogImage = new URL(og.src, base).href;
       if (!location.pathname.startsWith('/admin')) {
         autoEvents();
         initAnalytics(PUBLIC_GA_ID);
-        if (location.pathname.replace(/\/+$/, '') !== '/track') initMetaPixel(PUBLIC_META_PIXEL_ID);
+        const path = location.pathname.replace(/\/+$/, '');
+        if (path !== '/daily-quiz' && path !== '/track') initMetaPixel(PUBLIC_META_PIXEL_ID);
       }
     </script>
   </body>

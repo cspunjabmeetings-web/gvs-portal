@@ -587,3 +587,14 @@ REPORT mein har shart ke aage ✅/❌ aur saboot (test ka nateeja, page ka URL/s
 - **Yaad rakho:** Migration 0007 remote par deploy se PEHLE. Privacy page ka zikr P-2 mein hai → asal students ke number P-2 se pehle na daalein. intent.md section 32 ki line owner khud likhe (spec 2.2 mein student login ki rok thi).
 - **Agla:** owner approve → commit/push `planner-1` → PR → merge → remote migration 0007 → deploy → P-2 ka plan.
 - **Natija:** owner ne **P-1 approve** kiya (yeh line commit commands se pehle). Mahol: folder chhote `c:` path se khula ho to vitest "no tests" / "failed to find the current suite" deta hai; `C:` se theek.
+- **P-1 merge:** PR #46 merged (`f4ecf91`; git se tasdeeq), remote migration 0007 ✅, deploy ✅ (27 Dec 03:19 UTC), backup 1.9 MB. intent.md ki 1.3 line us waqt tak nahin likhi gayi thi.
+
+### 27 Dec 2026 — F35 P-2: student ka page `/daily-quiz` (branch `planner-2`, REPORT diya, approval baqi)
+
+- **Owner ke faislay ("haan, link sirf WhatsApp par, number browser mein yaad rahe"):** page ka link kisi menu/page par nahin (test se pakka); `localStorage` `gvs.planner.v1` = sirf number, key kabhi nahin; "Mera number is browser se hatayen".
+- **Kya bana (F35-AC5..AC9, spec v0.5.1, S34, E42, E43):** `src/lib/planner-quiz.ts` (`startQuiz` begin false = halat / true = ek hi SQL mein had + final ki jaanch + koshish; `submitQuiz` idempotent, 10 minute ki mohlat; `finalizeQuiz`; `viewOf` = review sirf final par; ghalat key ki rok phone+IP 5, IP 30 / 15 min; admin `listAttempts`, `resetAttempts`), 3 public + 1 admin endpoint, `PlannerQuiz.tsx` (gate, timer, Dobara / Final submit, offline par "Dobara bhejein"), `PlannerAttempts.tsx` (Quizzes → Koshishein → Reset), `daily-quiz.astro`, Base `cart` prop, Privacy. Migration/dependency nahin.
+- **Faislay:** saari koshishein beech mein chhor di hon to waqt ke baad khud final (score 0); final ke baad usi din dobara kholne par nateeja dikhta hai; reset ke baad quiz ke sawal phir badal sakte hain.
+- **Jaanch:** scope, typecheck, build, bundle, 842 tests pass; planner-quiz.test 19, queries.cost +1; browser e2e 360px 42/42. Screenshots `Desktop\gvs-content\planner2-screens\`.
+- **Flaky khatra:** `track.test` "30 ghalat koshishein" akela bhi 4.2 s leta hai (had 5 s); bhari machine par ek dafa timeout hua. Kuch nahin badla; dobara ho to rate_limits ki ginti seedha set karo (VU-6 wala hal).
+- **Agla:** owner approve → commit/push `planner-2` → PR → merge → deploy (migration nahin) → P-3 (charts + CSV) ka plan.
+- **Natija:** owner ne **P-2 approve** kiya (yeh line commit commands se pehle).

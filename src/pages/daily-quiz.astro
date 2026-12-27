@@ -1,0 +1,22 @@
+---
+// spec: S34 /daily-quiz (static + client), F35-AC5..AC8. noindex; ad, order patti aur Meta Pixel nahin; kisi menu mein link nahin (owner 1a)
+import Base from '../layouts/Base.astro';
+import PlannerQuiz from '../components/quiz/PlannerQuiz.tsx';
+import seo from '../data/seo.json';
+
+const meta = seo.pages['/daily-quiz'];
+---
+<Base title={meta.title} description={meta.description} noindex cart={false}>
+  <div class="container-page py-6">
+    <div class="mx-auto max-w-xl">
+      <h1>Study Planner Quiz</h1>
+      <p class="mt-2 text-muted">Aap ke planner ka aaj ka quiz. Roz raat 12 baje naya quiz aata hai.</p>
+      <div class="mt-5">
+        <PlannerQuiz client:load />
+        <noscript>
+          <p class="mt-4 rounded-xl bg-surface-2 p-4">Quiz ke liye browser mein JavaScript chalu karein.</p>
+        </noscript>
+      </div>
+    </div>
+  </div>
+</Base>

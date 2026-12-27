@@ -53,6 +53,31 @@ export interface AdminStudent {
   active: boolean;
 }
 
+export interface AttemptScore {
+  n: number;
+  /** null = shuru ki lekin jama nahin hui */
+  score: number | null;
+}
+
+/** F35-AC5..AC8: student ko dikhne wali halat (E42). `review` sirf final par aata hai */
+export interface PlannerState {
+  quiz: { id: number; day: number; date: string; topic: string; seconds: number; total: number; maxAttempts: number };
+  attempts: AttemptScore[];
+  left: number;
+  best: number | null;
+  final: boolean;
+  review?: (PlannerQuestion & { picked: number | null })[];
+}
+
+/** E43: admin ko ek quiz par ek student */
+export interface QuizAttempts {
+  studentId: number;
+  name: string;
+  attempts: AttemptScore[];
+  best: number | null;
+  final: boolean;
+}
+
 export const isKey = (s: string) => /^[0-9]{4}$/.test(s);
 export const KEY_MSG = 'Access key poore 4 hindson ki ho (maslan 4567).';
 export const isSeconds = (n: number) => Number.isInteger(n) && n >= PLANNER_LIMITS.minSeconds && n <= PLANNER_LIMITS.maxSeconds;

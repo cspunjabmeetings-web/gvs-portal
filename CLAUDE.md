@@ -598,3 +598,17 @@ REPORT mein har shart ke aage ✅/❌ aur saboot (test ka nateeja, page ka URL/s
 - **Flaky khatra:** `track.test` "30 ghalat koshishein" akela bhi 4.2 s leta hai (had 5 s); bhari machine par ek dafa timeout hua. Kuch nahin badla; dobara ho to rate_limits ki ginti seedha set karo (VU-6 wala hal).
 - **Agla:** owner approve → commit/push `planner-2` → PR → merge → deploy (migration nahin) → P-3 (charts + CSV) ka plan.
 - **Natija:** owner ne **P-2 approve** kiya (yeh line commit commands se pehle).
+
+- **P-2 merge:** PR #47 merged (`bc08c68`; git se tasdeeq), `/daily-quiz` live 200.
+
+### 27 Dec 2026 — F35 R-1: har student ka apna planner, admin (branch `planner-3`, REPORT diya, approval baqi)
+
+- **Owner ka CHANGE REQUEST:** P-1/P-2 ka "ek tareekh = sab ka ek quiz" kaam ka nahin (students ke subjects alag). Chahiye: har student ki apni JSON (roll number, naam, phone, exam tak ke din), roz apna quiz. **Sabaq:** plan mein poochna tha ke students ke subjects ek hain ya alag.
+- **Faislay ("1a, 5 se 30, 3"):** (1a) quiz planner ki tareekh ko raat 12 khule, chhoota hua baad mein bhi; roz 5–30 sawal; 3 koshishein. Login phone + roll number (4 hindson ki key khatam). R-1 admin, R-2 student page, phir charts/CSV.
+- **Kya bana (F35-AC12..AC15, spec v0.6, E44):** `migrations/0008_planner_plans.sql` (`planner_students`, `planner_days`, `planner_attempts`), `src/lib/planner-plan.ts` (jaanch, browser + server ek hi), `src/lib/planner-plans.ts`, `api/admin/planner/plans`, `PlannerPlans.tsx` (kai files, preview, din, badlein); PlannerTab ab sirf yeh dikhata hai.
+- **Faislay (Claude):** ek phone par kai students chalte hain (bhai/behen); khud bana roll random (andaza na lage); file se ghaib din sirf checkbox par hatte hain; purana code/tables abhi rakhe (live `/daily-quiz` na toote) — R-2 mein hatane ki ijazat leni hai.
+- **Jaanch:** scope, typecheck, build, bundle, 858 tests pass; planner-plans.test 16; browser e2e 360px 24/24. Screenshots `Desktop\gvs-content\planner3-screens\`. Owner ke liye `gvs-content\planner-namoona.json` aur `planner-format-hidayat.txt`.
+- **Yaad rakho:** migration 0008 remote par deploy se PEHLE. R-2 tak student apna naya quiz nahin khol sakta.
+- **Agla:** owner approve → commit/push `planner-3` → PR → merge → migration 0008 → deploy → R-2.
+- **Natija:** owner ne **R-1 approve** kiya (yeh line commit commands se pehle).
+- **R-2 plan manzoor ("haan, 1a 2a"):** (1a) exam ki tareekh guzarne par naya quiz shuru nahin, purane nateeje aur jawab dikhte rahen; (2a) purane nizam (P-1/P-2: sab ka ek quiz, 4 hindson ki key) ka code aur files hatane ki ijazat, database ke purane tables rahen. Code R-1 ke commit ke baad (branch `planner-4`). Owner ne R-1 par "ho gaya" kaha tha jab commit bhi nahin hua tha.

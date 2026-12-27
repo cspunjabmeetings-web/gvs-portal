@@ -1,5 +1,5 @@
 ---
-// spec: S34 /daily-quiz (static + client), F35-AC5..AC8. noindex; ad, order patti aur Meta Pixel nahin; kisi menu mein link nahin (owner 1a)
+// spec: S34 /daily-quiz (static + client), F35-AC16, AC17. noindex; ad, order patti aur Meta Pixel nahin; kisi menu mein link nahin (owner 1a)
 import Base from '../layouts/Base.astro';
 import PlannerQuiz from '../components/quiz/PlannerQuiz.tsx';
 import seo from '../data/seo.json';
@@ -10,7 +10,7 @@ const meta = seo.pages['/daily-quiz'];
   <div class="container-page py-6">
     <div class="mx-auto max-w-xl">
       <h1>Study Planner Quiz</h1>
-      <p class="mt-2 text-muted">Aap ke planner ka aaj ka quiz. Roz raat 12 baje naya quiz aata hai.</p>
+      <p class="mt-2 text-muted">Aap ke apne study planner ke mutabiq roz ka quiz. Har quiz apni tareekh ko raat 12 baje khulta hai.</p>
       <div class="mt-5">
         <PlannerQuiz client:load />
         <noscript>

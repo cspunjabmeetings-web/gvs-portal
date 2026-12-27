@@ -122,10 +122,10 @@ beforeAll(async () => {
     db.prepare(`${cte(20)} INSERT INTO vu_courses (code, name, created_at) SELECT 'CS' || (100 + i), 'Course ' || i, '2026-01-01T00:00:00Z' FROM c`),
     db.prepare(`${cte(2000)} INSERT INTO vu_questions (course_code, term, question, verified, verified_at, created_at, q_hash) SELECT 'CS' || (101 + i % 20), CASE WHEN i % 40 < 20 THEN 'mid' ELSE 'final' END, 'S ' || i, 1, 't', 't', 'h' || i FROM c`),
     db.prepare('UPDATE vu_courses SET mid_ok = 125, final_ok = 125'),
-    // F35: 400 quiz, 2000 students, 6000 koshishein
-    db.prepare(`${cte(400)} INSERT INTO daily_quizzes (day_number, quiz_date, topic, questions_json, created_at) SELECT i, date('2026-12-31', '+' || i || ' days'), 'T', '[]', 't' FROM c`),
-    db.prepare(`${cte(2000)} INSERT INTO quiz_access_keys (student_name, student_phone, access_key, created_at) SELECT 'S ' || i, '0333' || (1000000 + i), printf('%04d', i), 't' FROM c`),
-    db.prepare(`${cte(2000)} INSERT INTO daily_quiz_attempts (quiz_id, access_key_id, student_name, attempt_number, score, started_at) SELECT 32, i, 'S', n.value, 5, 't' FROM c, json_each('[1,2,3]') n`),
+    // F35: 500 students, har ek ke 20 din, har din ek koshish
+    db.prepare(`${cte(500)} INSERT INTO planner_students (roll_number, student_name, student_phone, exam_date, created_at, updated_at) SELECT 'GVS-' || (1000 + i), 'S ' || i, '0333' || (1000000 + i), '2027-03-01', 't', 't' FROM c`),
+    db.prepare(`${cte(10000)} INSERT INTO planner_days (student_id, quiz_date, work, questions_json, question_count, created_at) SELECT 1 + (i - 1) % 500, date('2027-01-20', '+' || ((i - 1) / 500) || ' days'), 'Kaam', '[]', 5, 't' FROM c`),
+    db.prepare(`${cte(10000)} INSERT INTO planner_attempts (day_id, attempt_number, score, total_marks, started_at, submitted_at) SELECT i, 1, 3, 5, 't', 't' FROM c`),
     db.prepare(
       `${cte(5000)} INSERT INTO vu_mcqs (course_code, term, question, options_json, answer_index, verified, verified_at, created_at, q_hash)
        SELECT 'CS' || (101 + i % 20), CASE WHEN i % 40 < 20 THEN 'mid' ELSE 'final' END, 'VU ' || i, '["a","b"]', 0, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', 'h' || i FROM c`,
@@ -155,7 +155,7 @@ const cases: [string, number, (db: D1Database) => Promise<unknown>][] = [
   ['VU Important Questions (S33)', 100, (db) => publicQuestions(db, 'CS101', 'mid')],
   ['VU ka ek test (E29)', 150, (db) => vuTestApi(new Request(`${SITE}/api/vu/test?course=cs101&term=mid&n=2`), db)],
   ['VU sawal: ek course (E27)', 700, async (db) => listVuMcqs(await adminReq('/api/admin/vu/mcqs?course=CS101'), { DB: db, SESSION_SECRET: SECRET })],
-  ['planner quiz: phone + key + aaj ka quiz (E42)', 30, (db) => startQuiz(new Request(`${SITE}/x`, { method: 'POST', headers: { Origin: SITE, 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: '03331000999', key: '0999', begin: false }) }), { DB: db, SESSION_SECRET: SECRET }, { now: () => new Date('2027-02-01T10:00:00Z') })],
+  ['planner quiz: phone + roll + apna planner (E42): apne 13 khule din + koshishein', 100, (db) => startQuiz(new Request(`${SITE}/x`, { method: 'POST', headers: { Origin: SITE, 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: '03331000499', roll: 'GVS-1499', day: null, begin: false }) }), { DB: db, SESSION_SECRET: SECRET }, { now: () => new Date('2027-02-01T10:00:00Z') })],
   ['mock page', 200, (db) => mockBySlug(db, 'mock-1')],
   ['maintenance: har 15 min wali dafa (auto-cancel, rate_limits)', 100, (db) => runMaintenance({ DB: db }, NOW)],
 ];

@@ -93,6 +93,14 @@ function Days(p: { student: AdminPlan; onChange: () => void }) {
     await load();
     p.onChange();
   }
+  async function reset(d: AdminPlanDay) {
+    if (!confirm(`${p.student.name} ki ${d.date} ki saari koshishein mitayen? Student yeh quiz naye sire se de sake ga.`)) return;
+    setError('');
+    const r = await adminJson(URL_, { body: { action: 'reset-day', id: d.id } });
+    if (!r.ok) setError(r.message);
+    await load();
+    p.onChange();
+  }
   const state = (d: AdminPlanDay) =>
     d.best !== null ? `✓ ${d.best}/${d.count}` : d.used ? 'Shuru kiya, jama nahin' : d.date === today ? 'Aaj' : d.date > today ? 'Aane wala' : 'Nahin diya';
 
@@ -108,10 +116,20 @@ function Days(p: { student: AdminPlan; onChange: () => void }) {
               <p class={`shrink-0 text-xs font-semibold ${d.best !== null ? 'text-correct' : !d.used && d.date < today ? 'text-warn' : 'text-muted'}`}>{state(d)}</p>
             </div>
             <p class="break-words text-sm">{d.work}</p>
+            {d.used && (
+              <p class="tabular text-xs text-muted" data-scores>
+                Koshishein: {d.scores}
+              </p>
+            )}
             <div class="flex flex-wrap gap-2">
               <button type="button" onClick={() => void show(d)} aria-expanded={open?.id === d.id} class={`${btn} border border-border`} data-show-questions>
                 {open?.id === d.id ? 'Sawal chhupayen' : `${d.count} sawal dekhein`}
               </button>
+              {d.used && (
+                <button type="button" onClick={() => void reset(d)} class={`${btn} border border-border text-wrong`} data-reset-day>
+                  Reset
+                </button>
+              )}
               {!d.used && (
                 <button type="button" onClick={() => void remove(d)} class={`${btn} border border-border text-wrong`} data-delete-day>
                   Din mitayen

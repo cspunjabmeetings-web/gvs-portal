@@ -572,11 +572,12 @@ Roz ka ek quiz (planner ke din ke mutabiq, koi subject nahin), sirf un students 
 - F35-AC10 (P-3): Admin report: ginti ke cards, din-war ausat, score ki taqseem, dena/baqi; tareekh ya range ka filter. SVG, nayi dependency nahin.
 - F35-AC11 (P-3): Nateejon ka CSV (ek din ya range): har student ka har din ka behtar score; phone aur key nahin.
 - **v0.6 tabdeeli (owner, 27 Dec 2026):** ek quiz sab ke liye kaam ka nahin; har student ka apna planner aur apna roz ka quiz. AC12..AC17 ab AC1..AC7 ki jagah lete hain (R-1 admin: AC12..AC15; R-2 student: AC16, AC17; tab tak purana hissa code mein rehta hai). AC8..AC11 naye tables par bhi lagu.
+- **v0.6.1 (R-2):** AC1..AC5 ka code hata diya gaya (owner 2a); `0007` ke tables database mein rehte hain, istemal nahin. Neeche AC6 ka reset har din par hai (E44), "aaj ka quiz" ki jagah "us din ka quiz".
 - F35-AC12 (R-1): Admin har student ka planner JSON se daale: `roll_number` (ikhtiyari), `name`, `phone`, `exam_date`, `days[]` (`date`, `work`, `mcqs[]`: `subject` ikhtiyari, `question`, 2–5 `options`, `correct` = harf, `explanation` ikhtiyari); ikhtiyari `seconds_per_question`, `max_attempts`. Har din 5–30 sawal, exam ki tareekh tak, ≤ 200 din. Kai files ya ek file mein kai students (≤ 50). Save se pehle browser mein, phir server par wohi jaanch; ghalti din/sawal ke sath; ghalti wale student ka kuch save nahin.
 - F35-AC13 (R-1): Roll number unique; file mein na ho to system banaye (`GVS-` + 4 random hindse). Ek phone par kai students chalte hain. Wohi roll jis ka naam aur phone dono alag hon = rad.
 - F35-AC14 (R-1): Planner dobara daalna: din jurte/badalte hain, lekin jo din student shuru kar chuka woh aur us ke nateeje nahin badalte. File se ghaib din sirf admin ki marzi (checkbox) par hatte hain.
 - F35-AC15 (R-1): Students ki list (naam/roll/phone se search, aaj tak ke quiz mein se kitne diye), har din ka kaam, sawal aur score; maloomat badalna, on/off, din mitana (sirf jo shuru na hua ho), student ko nateejon samet mitana.
-- F35-AC16 (R-2): Student phone + roll number se sirf apna quiz dekhe. Har quiz planner ki tareekh ko raat 12 (Asia/Karachi) khulta hai, us se pehle server bhi mana kare. Chhoota hua quiz baad mein bhi de sakta hai (owner 1a).
+- F35-AC16 (R-2): Student phone + roll number se sirf apna quiz dekhe. Har quiz planner ki tareekh ko raat 12 (Asia/Karachi) khulta hai, us se pehle server bhi mana kare. Chhoota hua quiz baad mein bhi de sakta hai (owner 1a). Phone + roll ghalat ya band = ek hi paigham, 5 ghalat koshishon par 15 minute ki rok. Exam ki tareekh guzar jaye to naya quiz shuru nahin, purane nateeje aur jawab dikhte rahen (owner 1a). Number browser mein yaad, roll number nahin.
 - F35-AC17 (R-2): Har quiz ki 3 koshishein (AC6, AC7 ke qaide), exam tak ki progress.
 
 ---
@@ -872,11 +873,8 @@ Jobs/notes/mocks/mcqs ke pages SSR hain (alag API nahin).
 | E26 | `GET/POST /api/admin/vu/courses`, `DELETE /api/admin/vu/courses/:code` | VU courses: list, list paste, naam, chhupana, mitana (v0.4, F29-AC1) |
 | E27 | `GET/POST /api/admin/vu/mcqs`, `DELETE /api/admin/vu/mcqs/:id` | VU sawal: ek course ki list, badalna, jaancha, mitana (F29-AC3) |
 | E28 | `POST /api/admin/vu/import` | VU sawal ka tukra ({text, term, verified}) save (F29-AC2) |
-| E40 | `GET/POST /api/admin/planner/quizzes`, `DELETE /api/admin/planner/quizzes/:id` | Planner quizzes: list (`?id=` par sawal), import, on/off, waqt, mitana (F35-AC1, AC2) |
-| E41 | `GET/POST /api/admin/planner/students`, `DELETE /api/admin/planner/students/:id` | Planner students aur access keys (F35-AC3, AC4) |
-| E42 | `POST /api/daily-quiz/start`, `/submit`, `/finalize` | Student ka quiz (F35-AC5..AC8; public, Origin, har dafa phone + key; ghalat par phone+IP 5 aur IP 30 / 15 min). `start` `begin: false` = sirf halat; `true` = koshish ginti + sawal |
-| E43 | `GET/POST /api/admin/planner/attempts` | Ek quiz ki koshishein (`?quiz=`); POST = ek student ka reset (F35-AC6; admin) |
-| E44 | `GET/POST /api/admin/planner/plans`, `DELETE /api/admin/planner/plans/:id` | Har student ka planner: list (`?q=`, `?offset=`; `?student=` din; `?day=` sawal), import, badalna, on/off, din mitana, student mitana (F35-AC12..AC15; admin) |
+| E42 | `POST /api/daily-quiz/start`, `/submit`, `/finalize` | Student ka planner (F35-AC6..AC8, AC16, AC17; public, Origin, har dafa phone + roll; ghalat par phone+IP 5 aur IP 30 / 15 min). `start`: `day: null` = khule din aur progress; `day` + `begin: false` = us din ki halat; `begin: true` = koshish ginti + sawal |
+| E44 | `GET/POST /api/admin/planner/plans`, `DELETE /api/admin/planner/plans/:id` | Har student ka planner: list (`?q=`, `?offset=`; `?student=` din; `?day=` sawal), import, badalna, on/off, din mitana, din ki koshishein reset, student mitana (F35-AC12..AC15; admin) |
 
 ### 8.4 Agent endpoints (Version 2; Version 1 mein `agent_enabled=false` par 404)
 
@@ -1011,14 +1009,6 @@ API GET /api/admin/vu/report
 API GET /api/admin/achievements
 API POST /api/admin/achievements
 API DELETE /api/admin/achievements/[id]
-API GET /api/admin/planner/quizzes
-API POST /api/admin/planner/quizzes
-API DELETE /api/admin/planner/quizzes/[id]
-API GET /api/admin/planner/students
-API POST /api/admin/planner/students
-API DELETE /api/admin/planner/students/[id]
-API GET /api/admin/planner/attempts
-API POST /api/admin/planner/attempts
 API GET /api/admin/planner/plans
 API POST /api/admin/planner/plans
 API DELETE /api/admin/planner/plans/[id]
@@ -1567,6 +1557,7 @@ JazzCash/Easypaisa details (Qadam 6), rang/logo (Qadam 0), domain ka naam (Qadam
 | 0.3.5 | 19 Nov 2026 | Qadam 10c (owner ki manzoori, faisla 2a): E23 mein `GET /api/admin/daily-pins` (A09 screen par lage pins dikhane ke liye) |
 | 0.3.6 | 20 Nov 2026 | Qadam 17a (owner ki manzoori): 7.3 mein `orders(created_at)` + `orders(updated_at)` index (`0002_order_indexes.sql`); preview `*.workers.dev` par `X-Robots-Tag: noindex` (`public/_headers` + middleware) |
 | 0.3.7 | 21 Nov 2026 | Qadam 17b (owner ka CHANGE REQUEST): F03-AC8 order button spotlight (17b ke baad alag qadam); FU-10 onboarding baad mein (soft launch ke baad) |
+| 0.6.1 | 27 Dec 2026 | R-2 (owner "haan, 1a 2a"): F35-AC16, AC17 student page; E42 naya, E40, E41, E43 hataye |
 | 0.6 | 27 Dec 2026 | Owner ka CHANGE REQUEST ("1a, 5 se 30, 3"): har student ka apna planner aur roz ka quiz; F35-AC12..AC17, E44, 3 tables (`0008_planner_plans.sql`); R-1 admin |
 | 0.5.1 | 27 Dec 2026 | P-2 (owner "haan", link sirf WhatsApp par, number browser mein): F35-AC5..AC9, page `/daily-quiz` (S34), E42, E43 |
 | 0.5 | 27 Dec 2026 | Owner ka CHANGE REQUEST (F35 Study Planner Quiz; faislay 1a 2a 3a): F35-AC1..AC11, 3 tables (`0007_planner.sql`), E40, E41; P-1 admin |

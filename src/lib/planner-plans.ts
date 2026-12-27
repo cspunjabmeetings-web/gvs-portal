@@ -4,8 +4,7 @@ import { fail, ok, readJson, sameOrigin, API_MSG, type ApiResult } from './api';
 import { adminPost, requireAdmin } from './admin-auth';
 import type { ContentEnv } from './content-import';
 import { pkDate } from './pkdate';
-import { checkIdentity, checkPlan, PLAN_BODY_LIMIT, PLAN_LIMITS as L, type AdminPlan, type AdminPlanDay, type Plan, type PlanQuestion } from './planner-plan';
-import { isSeconds, SECONDS_MSG } from './planner-rules';
+import { checkIdentity, checkPlan, isSeconds, PLAN_BODY_LIMIT, PLAN_LIMITS as L, SECONDS_MSG, type AdminPlan, type AdminPlanDay, type Plan, type PlanQuestion } from './planner-plan';
 
 type Deps = { now?: () => Date };
 const clock = (d: Deps) => (d.now ?? (() => new Date()))();
@@ -45,12 +44,13 @@ export async function listPlans(request: Request, env: ContentEnv, deps: Deps = 
       if (!isId(student)) return fail(404, 'not_found', PLAN_MSG.no_student);
       const { results } = await db
         .prepare(
-          `SELECT d.id, d.quiz_date, d.work, d.question_count, COUNT(a.id) AS used, MAX(a.score) AS best
+          `SELECT d.id, d.quiz_date, d.work, d.question_count, COUNT(a.id) AS used, MAX(a.score) AS best,
+                  (SELECT group_concat(x, ' · ') FROM (SELECT COALESCE(CAST(score AS TEXT), '—') AS x FROM planner_attempts WHERE day_id = d.id ORDER BY attempt_number)) AS scores
            FROM planner_days d LEFT JOIN planner_attempts a ON a.day_id = d.id WHERE d.student_id = ?1 GROUP BY d.id ORDER BY d.quiz_date`,
         )
         .bind(Number(student))
-        .all<{ id: number; quiz_date: string; work: string; question_count: number; used: number; best: number | null }>();
-      const days: AdminPlanDay[] = results.map((r) => ({ id: r.id, date: r.quiz_date, work: r.work, count: r.question_count, used: r.used > 0, best: r.best }));
+        .all<{ id: number; quiz_date: string; work: string; question_count: number; used: number; best: number | null; scores: string | null }>();
+      const days: AdminPlanDay[] = results.map((r) => ({ id: r.id, date: r.quiz_date, work: r.work, count: r.question_count, used: r.used > 0, best: r.best, scores: r.scores ?? '' }));
       return ok({ days });
     }
     const q = (p.get('q') ?? '').trim().slice(0, 60);
@@ -95,6 +95,7 @@ const Body = v.variant('action', [
   v.object({ action: v.literal('update'), id: Id, roll: Txt, name: Txt, phone: Txt, examDate: Txt, seconds: v.number() }),
   v.object({ action: v.literal('active'), id: Id, active: v.boolean() }),
   v.object({ action: v.literal('delete-day'), id: Id }),
+  v.object({ action: v.literal('reset-day'), id: Id }),
 ]);
 
 export async function savePlan(request: Request, env: ContentEnv, deps: Deps = {}): Promise<ApiResult> {
@@ -128,6 +129,11 @@ export async function savePlan(request: Request, env: ContentEnv, deps: Deps = {
     if (b.action === 'active') {
       const r = await db.prepare('UPDATE planner_students SET is_active = CAST(?1 AS INTEGER), updated_at = ?2 WHERE id = ?3').bind(b.active ? 1 : 0, at, b.id).run();
       return r.meta.changes === 1 ? ok({ id: b.id }) : fail(404, 'not_found', PLAN_MSG.no_student);
+    }
+    if (b.action === 'reset-day') {
+      // F35-AC6: us din ki saari koshishein; student naye sire se de
+      const r = await db.prepare('DELETE FROM planner_attempts WHERE day_id = ?1').bind(b.id).run();
+      return r.meta.changes > 0 ? ok({ id: b.id }) : fail(404, 'not_found', 'Is din ki koi koshish nahin mili.');
     }
     const r = await db.prepare(`DELETE FROM planner_days WHERE id = ?1 AND NOT ${USED}`).bind(b.id).run();
     if (r.meta.changes === 1) return ok({ id: b.id });

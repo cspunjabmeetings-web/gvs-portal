@@ -612,3 +612,14 @@ REPORT mein har shart ke aage ✅/❌ aur saboot (test ka nateeja, page ka URL/s
 - **Agla:** owner approve → commit/push `planner-3` → PR → merge → migration 0008 → deploy → R-2.
 - **Natija:** owner ne **R-1 approve** kiya (yeh line commit commands se pehle).
 - **R-2 plan manzoor ("haan, 1a 2a"):** (1a) exam ki tareekh guzarne par naya quiz shuru nahin, purane nateeje aur jawab dikhte rahen; (2a) purane nizam (P-1/P-2: sab ka ek quiz, 4 hindson ki key) ka code aur files hatane ki ijazat, database ke purane tables rahen. Code R-1 ke commit ke baad (branch `planner-4`). Owner ne R-1 par "ho gaya" kaha tha jab commit bhi nahin hua tha.
+- **R-1 push:** `planner-3` GitHub par (`daba179`; git se tasdeeq). Merge, migration 0008, deploy baqi.
+
+### 27 Dec 2026 — F35 R-2: student ka apna planner `/daily-quiz` (branch `planner-4`, `planner-3` se nikli; REPORT diya, approval baqi)
+
+- **Kya bana (F35-AC16, AC17, spec v0.6.1, E42 naya):** `planner-quiz.ts` (phone + roll; `start` `day: null` = khule din + agli tareekh, `day` = us din ki halat, `begin` = koshish; agla din server bhi 403 `locked`; exam ke baad naya nahin, nateeje haan), `PlannerQuiz.tsx` (Aaj / Chhoote hue / Diye hue, progress, exam mein kitne din), admin "Din dekhein" mein koshishein + Reset (E44 `reset-day`), Privacy ka matn.
+- **Hataya (owner 2a):** P-1/P-2 ke `planner-admin.ts`, `planner-rules.ts`, `PlannerQuizzes/Keys/Attempts.tsx`, 5 admin endpoints, `planner-admin.test.ts`. `0007` ke tables database mein hain, istemal nahin.
+- **Faislay (Claude):** roll "gvs 101" / "GVS101" / "GVS-101" ek hi; koshish roll number se nahin, phone + roll dono se; browser mein sirf phone yaad.
+- **Jaanch:** scope, typecheck, build, bundle, 842 tests pass (purane test file hatne se ginti kam); planner-quiz.test 19; browser e2e 360px 37/37. E2e ne pakda: exam ke baad na-diye hue quiz "Diye hue" mein dikhte the → theek. Screenshots `Desktop\gvs-content\planner4-screens\`.
+- **Migration nahin** (0008 R-1 ki). Pehle R-1 merge, phir R-2.
+- **Agla:** owner approve → R-1 merge → `planner-4` push → PR → merge → migration 0008 → deploy → R-3 (charts, CSV).
+- **Natija:** owner ne **R-2 approve** kiya (yeh line commit commands se pehle).

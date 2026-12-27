@@ -1,7 +1,6 @@
 // spec: F35-AC12, AC13 — ek student ka planner (JSON) ki jaanch. Pure, browser + server dono yahi chalate hain; Valibot nahin
 import { normalizeLocal, phoneProblem } from './phone';
 import { isDateStr } from './pkdate';
-import { isSeconds, SECONDS_MSG } from './planner-rules';
 
 export const PLAN_LIMITS = {
   minMcqs: 5,
@@ -17,12 +16,17 @@ export const PLAN_LIMITS = {
   students: 500,
   name: 60,
   maxAttempts: 3,
+  minSeconds: 5,
+  maxSeconds: 120,
   /** Ek dafa ek browser se itne students (files) */
   files: 50,
 } as const;
 
 /** Ek student ki file (JSON) ki had */
 export const PLAN_BODY_LIMIT = 2 * 1024 * 1024;
+
+export const isSeconds = (n: number) => Number.isInteger(n) && n >= PLAN_LIMITS.minSeconds && n <= PLAN_LIMITS.maxSeconds;
+export const SECONDS_MSG = `Har sawal ka waqt ${PLAN_LIMITS.minSeconds} se ${PLAN_LIMITS.maxSeconds} second tak.`;
 
 export interface PlanQuestion {
   subject: string;
@@ -70,6 +74,48 @@ export interface AdminPlanDay {
   /** Student ne shuru kiya: ab sawal na badlen, na mite */
   used: boolean;
   best: number | null;
+  /** Har koshish ka score, maslan "4 · — · 7" (— = jama nahin hui) */
+  scores: string;
+}
+
+/** F35-AC16: student ka planner (E42). Sirf khule hue din; naam, phone, roll nahin */
+export interface OverviewDay {
+  id: number;
+  date: string;
+  work: string;
+  total: number;
+  best: number | null;
+  left: number;
+  final: boolean;
+}
+export interface Overview {
+  today: string;
+  examDate: string;
+  /** Exam ki tareekh guzar gayi: naya quiz nahin, nateeje dikhte hain */
+  over: boolean;
+  next: string | null;
+  done: number;
+  days: OverviewDay[];
+}
+export interface AttemptScore {
+  n: number;
+  /** null = shuru ki lekin jama nahin hui */
+  score: number | null;
+}
+/** Ek din ki halat. `review` sirf final par aata hai */
+export interface DayState {
+  id: number;
+  date: string;
+  work: string;
+  total: number;
+  seconds: number;
+  maxAttempts: number;
+  attempts: AttemptScore[];
+  left: number;
+  best: number | null;
+  final: boolean;
+  over: boolean;
+  review?: (PlanQuestion & { picked: number | null })[];
 }
 
 export const normalizeRoll = (s: string) => s.trim().toUpperCase().replace(/\s+/g, '-');

@@ -1,4 +1,4 @@
-// spec: E42 POST /api/daily-quiz/start (F35-AC5..AC8)
+// spec: E42 POST /api/daily-quiz/start (F35-AC6..AC8, AC16, AC17)
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { toResponse } from '../../../lib/api';

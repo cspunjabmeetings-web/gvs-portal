@@ -555,6 +555,23 @@ VU courses ke muft mock tests, maujooda MCQs/mocks se bilkul alag tables mein. C
 - F34-AC5: "Maang hai, tayyari nahin": khali course-term jo khole gaye.
 - F34-AC6: Privacy mein zikr; 180 din se purani ginti cron se mitti hai.
 
+### F35. Study Planner Quiz (v0.5, owner ka CHANGE REQUEST 27 Dec 2026)
+
+Roz ka ek quiz (planner ke din ke mutabiq, koi subject nahin), sirf un students ke liye jin ki access key admin ne banayi ho. Account/sign up nahin: phone + 4 hindson ki key. `/daily-test` (F13) se koi talluq nahin. Hisse: P-1 admin (AC1..AC4), P-2 student (AC5..AC9), P-3 nateeje (AC10, AC11).
+
+**AC**
+- F35-AC1 (P-1): Admin quizzes JSON (paste/.json) se daale: `day_number`, `quiz_date` (ek tareekh = ek quiz), `topic`, poore 10 sawal (2–5 options, `correctIndex` 0 se, `explanation`); ikhtiyari `seconds_per_question` (5–120, default 15) aur `max_attempts` (1–3, default 3). Server par Valibot; ghalti quiz/sawal/khane ke sath; ek bhi ghalti = kuch save nahin. Wohi tareekh dobara = quiz badalta hai.
+- F35-AC2 (P-1): Quiz list: on/off, sawal dekhna, har sawal ka waqt badalna, mitana. Jis quiz ko koi student shuru kar chuka ho us ke sawal na badlen, na woh mite; sirf band ho.
+- F35-AC3 (P-1): Har student (naam, phone) ki access key: default number ke aakhri 4 hindse, admin jab chahe badle; on/off foran.
+- F35-AC4 (P-1): Students ek ek ya CSV/JSON se (≤ 500 ek dafa). Ek number ek hi dafa. Student mitane par us ke nateeje bhi mitte hain.
+- F35-AC5 (P-2): Page `/daily-quiz`: phone + key par aaj (Asia/Karachi) ka active quiz. Ghalat ya band key par ek hi paigham; ghalat koshishon ki had.
+- F35-AC6 (P-2): Ek waqt mein ek sawal, ulti ginti; waqt khatam par agla. Koshish test SHURU hote hi ginti hai (owner 1a). Admin reset kar sakta hai.
+- F35-AC7 (P-2): Score server par. Retry (had tak) ya Final Submit; aakhri koshish khud final. Gina jane wala score = sab se behtar (owner 2a).
+- F35-AC8 (P-2): Sahih jawab aur tashreeh sirf final ke baad; phone, key kisi public jawab mein kabhi nahin.
+- F35-AC9 (P-2): Privacy page par planner students ki maloomat ka zikr.
+- F35-AC10 (P-3): Admin report: ginti ke cards, din-war ausat, score ki taqseem, dena/baqi; tareekh ya range ka filter. SVG, nayi dependency nahin.
+- F35-AC11 (P-3): Nateejon ka CSV (ek din ya range): har student ka har din ka behtar score; phone aur key nahin.
+
 ---
 
 ## 6. Screens ki list
@@ -750,6 +767,8 @@ Tamam waqt `TEXT` ISO-8601 UTC. `id` jahan `INTEGER` hai wahan `PRIMARY KEY AUTO
 
 **vu_mcqs** (v0.4): `id` INT PK; `course_code` → `vu_courses.code`; `term` CHECK in (`mid`,`final`); `question`, `options_json`, `answer_index`, `explanation`, `difficulty` (mcqs jaise); `verified`; `verified_at` TEXT NULL (tests ki tarteeb); `created_at`; `q_hash` NOT NULL. Index: UNIQUE (`course_code`,`term`,`q_hash`); (`course_code`,`term`,`verified`,`verified_at`). Migration `0003_vu.sql`.
 
+**daily_quizzes, quiz_access_keys, daily_quiz_attempts** (v0.5, F35): `migrations/0007_planner.sql`. `quiz_date` UNIQUE; `student_phone` UNIQUE (text); attempts UNIQUE (`quiz_id`, `access_key_id`, `attempt_number`), row shuru hote hi banti hai (`started_at`), jama hone tak `score`, `answers_json`, `submitted_at` NULL.
+
 ### 7.3 Indexes
 
 Intent ke: `orders(status, created_at)`, `orders(phone)`, `mcqs(subject, verified)`, `jobs(last_date)`, `notifications(read_at, created_at)`.
@@ -843,6 +862,8 @@ Jobs/notes/mocks/mcqs ke pages SSR hain (alag API nahin).
 | E26 | `GET/POST /api/admin/vu/courses`, `DELETE /api/admin/vu/courses/:code` | VU courses: list, list paste, naam, chhupana, mitana (v0.4, F29-AC1) |
 | E27 | `GET/POST /api/admin/vu/mcqs`, `DELETE /api/admin/vu/mcqs/:id` | VU sawal: ek course ki list, badalna, jaancha, mitana (F29-AC3) |
 | E28 | `POST /api/admin/vu/import` | VU sawal ka tukra ({text, term, verified}) save (F29-AC2) |
+| E40 | `GET/POST /api/admin/planner/quizzes`, `DELETE /api/admin/planner/quizzes/:id` | Planner quizzes: list (`?id=` par sawal), import, on/off, waqt, mitana (F35-AC1, AC2) |
+| E41 | `GET/POST /api/admin/planner/students`, `DELETE /api/admin/planner/students/:id` | Planner students aur access keys (F35-AC3, AC4) |
 
 ### 8.4 Agent endpoints (Version 2; Version 1 mein `agent_enabled=false` par 404)
 
@@ -974,6 +995,12 @@ API GET /api/admin/vu/report
 API GET /api/admin/achievements
 API POST /api/admin/achievements
 API DELETE /api/admin/achievements/[id]
+API GET /api/admin/planner/quizzes
+API POST /api/admin/planner/quizzes
+API DELETE /api/admin/planner/quizzes/[id]
+API GET /api/admin/planner/students
+API POST /api/admin/planner/students
+API DELETE /api/admin/planner/students/[id]
 API GET /api/agent/orders
 API GET /api/agent/notifications
 API POST /api/agent/orders/[id]/complete
@@ -1338,6 +1365,9 @@ vu_mcqs
 vu_questions
 achievements
 vu_stats
+daily_quizzes
+quiz_access_keys
+daily_quiz_attempts
 ```
 <!-- TABLES:END -->
 
@@ -1513,6 +1543,7 @@ JazzCash/Easypaisa details (Qadam 6), rang/logo (Qadam 0), domain ka naam (Qadam
 | 0.3.5 | 19 Nov 2026 | Qadam 10c (owner ki manzoori, faisla 2a): E23 mein `GET /api/admin/daily-pins` (A09 screen par lage pins dikhane ke liye) |
 | 0.3.6 | 20 Nov 2026 | Qadam 17a (owner ki manzoori): 7.3 mein `orders(created_at)` + `orders(updated_at)` index (`0002_order_indexes.sql`); preview `*.workers.dev` par `X-Robots-Tag: noindex` (`public/_headers` + middleware) |
 | 0.3.7 | 21 Nov 2026 | Qadam 17b (owner ka CHANGE REQUEST): F03-AC8 order button spotlight (17b ke baad alag qadam); FU-10 onboarding baad mein (soft launch ke baad) |
+| 0.5 | 27 Dec 2026 | Owner ka CHANGE REQUEST (F35 Study Planner Quiz; faislay 1a 2a 3a): F35-AC1..AC11, 3 tables (`0007_planner.sql`), E40, E41; P-1 admin |
 | 0.4.8 | 26 Nov 2026 | Owner ka CHANGE REQUEST: Meta Pixel, F23-AC5 |
 | 0.4.7 | 25 Nov 2026 | Owner: VU code ke aakhir mein koi bhi ek harf (BT505T, CS101P), F29-AC1 |
 | 0.4.6 | 24 Nov 2026 | VU-7 (owner "haan, 1a 2a"): F30-AC7 VU Mock ke links (Home, menu, `/vu`) |
